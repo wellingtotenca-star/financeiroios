@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Financeiro Simples</title>
+  <style>
+    :root{--bg:#f2f2f7;--card:#fff;--text:#1c1c1e;--border:#d1d1d6;--primary:#007aff}
+    body.dark{--bg:#000;--card:#1c1c1e;--text:#f2f2f7;--border:#3a3a3c;--primary:#0a84ff}
+    body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial;background:var(--bg);color:var(--text)}
+    h1{text-align:center;margin:0}
+    .container{padding:16px;max-width:900px;margin:auto}
+    .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+    .card{background:var(--card);border-radius:22px;padding:16px;box-shadow:0 6px 16px rgba(0,0,0,.12)}
+    input,select,button{width:100%;padding:12px;border-radius:14px;border:1px solid var(--border);margin-bottom:10px;font-size:15px;background:var(--card);color:var(--text)}
+    button{background:var(--primary);color:#fff;border:none;font-weight:600;cursor:pointer}
+    .list .item{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--border);padding:6px 0}
+    .positivo{color:#34c759;font-weight:600}
+    .negativo{color:#ff453a;font-weight:600}
+    .reset{background:#ff453a}
+    .toggle{width:auto;padding:8px 14px;border-radius:999px}
+    .chart{display:flex;align-items:flex-end;gap:12px;height:160px;margin-top:12px}
+    .bar{flex:1;border-radius:12px 12px 4px 4px;display:flex;align-items:flex-end;justify-content:center;color:#fff;font-size:13px;font-weight:600}
+    .bar.entrada{background:#34c759}
+    .bar.saida{background:#ff453a}
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="topbar">
+    <h1>📊 Financeiro</h1>
+    <button class="toggle" onclick="toggleTema()">🌓</button>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>➕ Entrada</h3>
+      <input id="descEntrada" placeholder="Descrição da entrada" />
+      <select id="catEntrada"><option>Salário</option><option>Extra</option><option>Outros</option></select>
+      <input id="valorEntrada" type="number" placeholder="Valor" />
+      <button onclick="addEntrada()">Adicionar</button>
+      <div id="listaEntradas" class="list"></div>
+    </div>
+
+    <div class="card">
+      <h3>➖ Saída</h3>
+      <input id="descSaida" placeholder="Descrição da saída" />
+      <select id="catSaida"><option>Alimentação</option><option>Transporte</option><option>Contas</option><option>Lazer</option><option>Outros</option></select>
+      <input id="valorSaida" type="number" placeholder="Valor" />
+      <button onclick="addSaida()">Adicionar</button>
+      <div id="listaSaidas" class="list"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:20px">
+    <h3>📌 Resumo</h3>
+    <p>Entradas: <span id="totalEntradas">R$ 0,00</span></p>
+    <p>Saídas: <span id="totalSaidas">R$ 0,00</span></p>
+    <hr>
+    <p>Total: <span id="saldo">R$ 0,00</span></p>
+    <div class="chart">
+      <div id="barEntrada" class="bar entrada">Entrada</div>
+      <div id="barSaida" class="bar saida">Saída</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:20px">
+    <button class="reset" onclick="resetarTudo()">🗑️ Zerar Tudo</button>
+  </div>
+</div>
+
+<script>
+let entradas = JSON.parse(localStorage.getItem('entradas')) || [];
+let saidas = JSON.parse(localStorage.getItem('saidas')) || [];
+if(localStorage.getItem('tema')==='dark') document.body.classList.add('dark');
+
+function toggleTema(){document.body.classList.toggle('dark');localStorage.setItem('tema',document.body.classList.contains('dark')?'dark':'light');}
+function salvar(){localStorage.setItem('entradas',JSON.stringify(entradas));localStorage.setItem('saidas',JSON.stringify(saidas));}
+function addEntrada(){const d=descEntrada.value.trim(),v=+valorEntrada.value,c=catEntrada.value;if(!d||v<=0)return;entradas.push({d,v,c});descEntrada.value='';valorEntrada.value='';salvar();render();}
+function addSaida(){const d=descSaida.value.trim(),v=+valorSaida.value,c=catSaida.value;if(!d||v<=0)return;saidas.push({d,v,c});descSaida.value='';valorSaida.value='';salvar();render();}
+function resetarTudo(){if(!confirm('Tem certeza que deseja apagar tudo?'))return;entradas=[];saidas=[];salvar();render();}
+
+function render(){
+  listaEntradas.innerHTML='';entradas.forEach(e=>listaEntradas.innerHTML+=`<div class='item'><span>${e.d} (${e.c})</span><span class='positivo'>R$ ${e.v.toFixed(2)}</span></div>`);
+  listaSaidas.innerHTML='';saidas.forEach(s=>listaSaidas.innerHTML+=`<div class='item'><span>${s.d} (${s.c})</span><span class='negativo'>R$ ${s.v.toFixed(2)}</span></div>`);
+  const totalE=entradas.reduce((a,b)=>a+b.v,0);const totalS=saidas.reduce((a,b)=>a+b.v,0);const saldoFinal=totalE-totalS;
+  totalEntradas.textContent='R$ '+totalE.toFixed(2);totalSaidas.textContent='R$ '+totalS.toFixed(2);saldo.textContent='R$ '+saldoFinal.toFixed(2);saldo.className=saldoFinal>=0?'positivo':'negativo';
+  const max=Math.max(totalE,totalS,1);
+  barEntrada.style.height=(totalE/max*100)+'%';
+  barSaida.style.height=(totalS/max*100)+'%';
+}
+render();
+</script>
+</body>
+</html>
